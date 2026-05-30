@@ -2,11 +2,11 @@
   description = "internet-notify";
 
   inputs = {
-    nixpkgs.url = "nixpkgs/nixos-25.11";
+    nixpkgs.url = "nixpkgs/nixos-26.05";
   };
 
   outputs =
-    { self, nixpkgs, ... }:
+    { nixpkgs, ... }:
     let
       system = "x86_64-linux";
       pkgs = import nixpkgs { inherit system; };
@@ -26,11 +26,9 @@
         };
       };
 
-      defaultPackage.${system} = self.packages.${system};
-
       devShells.${system}.default = pkgs.mkShell {
         packages = [
-          pkgs.nixfmt-rfc-style
+          pkgs.nixfmt
 
           pkgs.go
           pkgs.gopls
