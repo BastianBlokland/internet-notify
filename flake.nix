@@ -8,40 +8,47 @@
   outputs =
     { nixpkgs, ... }:
     let
-      system = "x86_64-linux";
-      pkgs = import nixpkgs { inherit system; };
+      systems = [
+        "x86_64-linux"
+        "aarch64-linux"
+      ];
+      forAllSystems = f: nixpkgs.lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
       tmpDir = "/tmp/internet-notify";
     in
     {
-      packages.${system}.default = pkgs.buildGoModule {
-        pname = "internet-notify";
-        version = "0.1.0";
-        src = ./.;
-        vendorHash = "sha256-fqIa6n49xl3MgS4MShDsfVKyiQUt506XW0MYG8yrwwc=";
-        proxyVendor = true;
+      packages = forAllSystems (pkgs: {
+        default = pkgs.buildGoModule {
+          pname = "internet-notify";
+          version = "0.1.0";
+          src = ./.;
+          vendorHash = "sha256-fqIa6n49xl3MgS4MShDsfVKyiQUt506XW0MYG8yrwwc=";
+          proxyVendor = true;
 
-        meta = {
-          description = "A simple tool to give you Desktop Notifications about internet connectivity.";
-          mainProgram = "internet-notify";
+          meta = {
+            description = "A simple tool to give you Desktop Notifications about internet connectivity.";
+            mainProgram = "internet-notify";
+          };
         };
-      };
+      });
 
-      devShells.${system}.default = pkgs.mkShell {
-        packages = [
-          pkgs.nixfmt
+      devShells = forAllSystems (pkgs: {
+        default = pkgs.mkShell {
+          packages = [
+            pkgs.nixfmt
 
-          pkgs.go
-          pkgs.gopls
-          pkgs.go-tools
-          pkgs.delve
-        ];
+            pkgs.go
+            pkgs.gopls
+            pkgs.go-tools
+            pkgs.delve
+          ];
 
-        # Avoid polluting our home directory.
-        GOPATH = "${tmpDir}/go";
-        GOENV = "${tmpDir}/go/env";
-        GOCACHE = "${tmpDir}/go/cache";
-        GOMODCACHE = "${tmpDir}/go/pkg/mod";
-        GOTELEMETRYDIR = "${tmpDir}/go/telemetry";
-      };
+          # Avoid polluting our home directory.
+          GOPATH = "${tmpDir}/go";
+          GOENV = "${tmpDir}/go/env";
+          GOCACHE = "${tmpDir}/go/cache";
+          GOMODCACHE = "${tmpDir}/go/pkg/mod";
+          GOTELEMETRYDIR = "${tmpDir}/go/telemetry";
+        };
+      });
     };
 }
